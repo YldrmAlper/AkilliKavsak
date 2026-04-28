@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akıllı Kavşak Yönetim Merkezi</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --red: #ef4444;
+            --green: #22c55e;
+            --yellow: #eab308;
+            --blue: #3b82f6;
+            --glow-red: 0 0 20px rgba(239, 68, 68, 0.6);
+            --glow-green: 0 0 20px rgba(34, 197, 94, 0.6);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0; padding: 20px;
+            background: linear-gradient(135deg, #0f172a, #1e1b4b);
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, sans-serif;
+            min-height: 100vh;
+        }
+
+        h1 {
+            text-align: center;
+            font-weight: 300;
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .panels {
+            display: flex;
+            gap: 25px;
+        }
+
+        .card {
+            flex: 1;
+            padding: 30px;
+            border-radius: 20px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        /* Yoğunluğa göre renk değiştiren alt kenar */
+        .card.crowded-low { border-bottom: 5px solid var(--green); }
+        .card.crowded-med { border-bottom: 5px solid var(--yellow); }
+        .card.crowded-high { border-bottom: 5px solid var(--red); }
+
+        .card h2 { margin: 0 0 20px 0; font-size: 24px; color: var(--text-main); }
+
+        .stats-grid {
+            display: flex;
+            width: 100%;
+            justify-content: space-around;
+            margin-bottom: 25px;
+        }
+
+        .stat-box { text-align: center; }
+        .stat-value { font-size: 32px; font-weight: bold; color: var(--blue); }
+        .stat-label { font-size: 14px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;}
+
+        .traffic-light {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #333;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .light-green { background: var(--green); box-shadow: var(--glow-green); }
+        .light-red { background: var(--red); box-shadow: var(--glow-red); }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .btn-green { background: var(--green); color: white; }
+        .btn-green:hover { background: #16a34a; transform: translateY(-2px); box-shadow: var(--glow-green);}
+
+        .charts-section {
+            display: flex;
+            gap: 25px;
+            height: 350px;
+        }
+
+        .chart-card {
+            flex: 1;
+            background: var(--glass-bg);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .terminal-section {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #333;
+            border-radius: 15px;
+            padding: 20px;
+            height: 250px;
+            overflow-y: auto;
+            font-family: 'Consolas', monospace;
+            color: #22c55e;
+            font-size: 14px;
+        }
+
+        .terminal-section p { margin: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 5px;}
+        
+        .badge {
+            padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold;
+            margin-bottom: 10px; background: #333; color: white;
+        }
+        .badge-red { background: rgba(239, 68, 68, 0.2); color: var(--red); border: 1px solid var(--red); }
+        .badge-yellow { background: rgba(234, 179, 8, 0.2); color: var(--yellow); border: 1px solid var(--yellow); }
+        .badge-green { background: rgba(34, 197, 94, 0.2); color: var(--green); border: 1px solid var(--green); }
+
+    </style>
+</head>
+<body>
+
+    <h1>Akıllı Kavşak Yönetim Paneli</h1>
+
+    <div class="container">
+        
+        <!-- ÜST KISIM: KARTLAR -->
+        <div class="panels">
+            <!-- Kuzey-Güney Kartı -->
+            <div id="card-kg" class="card crowded-low">
+                <h2>Kuzey - Güney Yönü</h2>
+                <div id="badge-kg" class="badge badge-green">Trafik Akıcı</div>
+                
+                <div class="traffic-light" id="light-kg"></div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" id="val-kg-arac">0</div>
+                        <div class="stat-label">Bekleyen Araç</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="val-kg-puan">0</div>
+                        <div class="stat-label">Ağırlık Puanı</div>
+                    </div>
+                </div>
+
+                <button class="btn btn-green" onclick="forceGreen('kuzey_guney')">Hemen Yeşil Yak</button>
+            </div>
+
+            <!-- Doğu-Batı Kartı -->
+            <div id="card-db" class="card crowded-low">
+                <h2>Doğu - Batı Yönü</h2>
+                <div id="badge-db" class="badge badge-green">Trafik Akıcı</div>
+                
+                <div class="traffic-light" id="light-db"></div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" id="val-db-arac">0</div>
+                        <div class="stat-label">Bekleyen Araç</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="val-db-puan">0</div>
+                        <div class="stat-label">Ağırlık Puanı</div>
+                    </div>
+                </div>
+
+                <button class="btn btn-green" onclick="forceGreen('dogu_bati')">Hemen Yeşil Yak</button>
+            </div>
+        </div>
+
+        <!-- ORTA KISIM: GRAFİKLER -->
+        <div class="charts-section">
+            <div class="chart-card">
+                <canvas id="waitChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <canvas id="fuelChart"></canvas>
+            </div>
+        </div>
+
+        <!-- ALT KISIM: TERMİNAL LOGLARI -->
+        <div class="terminal-section" id="terminal">
+            <p>Sistem Başlatılıyor...</p>
+        </div>
+
+    </div>
+
+    <script>
+        // Grafiklerin Kurulumu (Chart.js)
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+
+        const waitCtx = document.getElementById('waitChart').getContext('2d');
+        const fuelCtx = document.getElementById('fuelChart').getContext('2d');
+
+        const waitChart = new Chart(waitCtx, {
+            type: 'line',
+            data: { labels: [], datasets: [{ label: 'Ortalama Bekleme Süresi (sn)', data: [], borderColor: '#ef4444', tension: 0.4, borderWidth: 2, pointRadius: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, animation: false }
+        });
+
+        const fuelChart = new Chart(fuelCtx, {
+            type: 'line',
+            data: { labels: [], datasets: [{ label: 'Tüketilen Toplam Yakıt (Litre)', data: [], borderColor: '#3b82f6', tension: 0.4, borderWidth: 2, fill: true, backgroundColor: 'rgba(59, 130, 246, 0.1)', pointRadius: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, animation: false }
+        });
+
+        // Veri Çekme Fonksiyonu
+        async function fetchState() {
+            try {
+                const response = await fetch('/api/state');
+                const state = await response.json();
+                updateDashboard(state);
+            } catch (error) {
+                console.error("Veri çekilemedi:", error);
+            }
+        }
+
+        // Arayüzü Güncelleme
+        function updateDashboard(state) {
+            // Değerleri yazdır
+            document.getElementById('val-kg-arac').innerText = state.faz_0_arac;
+            document.getElementById('val-kg-puan').innerText = state.faz_0_puan;
+            document.getElementById('val-db-arac').innerText = state.faz_2_arac;
+            document.getElementById('val-db-puan').innerText = state.faz_2_puan;
+
+            // Işıkları güncelle (0 = K-G Yeşil, 2 = D-B Yeşil)
+            const lightKg = document.getElementById('light-kg');
+            const lightDb = document.getElementById('light-db');
+            
+            if(state.guncel_faz === 0) {
+                lightKg.className = "traffic-light light-green";
+                lightDb.className = "traffic-light light-red";
+            } else if (state.guncel_faz === 2) {
+                lightKg.className = "traffic-light light-red";
+                lightDb.className = "traffic-light light-green";
+            } else {
+                // Sarı evresindeyse ikisi de tam yeşil değildir ama şimdilik kırmızı bırakalım
+                lightKg.className = "traffic-light light-red";
+                lightDb.className = "traffic-light light-red";
+            }
+
+            // Yoğunluğa göre kart renkleri ve badgeleri güncelle
+            updateDensity('card-kg', 'badge-kg', state.faz_0_puan);
+            updateDensity('card-db', 'badge-db', state.faz_2_puan);
+
+            // Grafikleri güncelle
+            if(state.bekleme_grafik.length > 0) {
+                waitChart.data.labels = state.bekleme_grafik.map(d => d.x + "s");
+                waitChart.data.datasets[0].data = state.bekleme_grafik.map(d => d.y);
+                waitChart.update();
+            }
+
+            if(state.yakit_grafik.length > 0) {
+                fuelChart.data.labels = state.yakit_grafik.map(d => d.x + "s");
+                fuelChart.data.datasets[0].data = state.yakit_grafik.map(d => d.y);
+                fuelChart.update();
+            }
+
+            // Terminal Logları
+            const terminal = document.getElementById('terminal');
+            terminal.innerHTML = state.logs.map(log => `<p>> ${log}</p>`).join('');
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function updateDensity(cardId, badgeId, score) {
+            const card = document.getElementById(cardId);
+            const badge = document.getElementById(badgeId);
+            
+            card.className = "card"; // reset
+            if (score > 30) {
+                card.classList.add("crowded-high");
+                badge.className = "badge badge-red";
+                badge.innerText = "Yoğun Trafik";
+            } else if (score > 15) {
+                card.classList.add("crowded-med");
+                badge.className = "badge badge-yellow";
+                badge.innerText = "Orta Yoğunluk";
+            } else {
+                card.classList.add("crowded-low");
+                badge.className = "badge badge-green";
+                badge.innerText = "Trafik Akıcı";
+            }
+        }
+
+        // Manuel Yeşil Işık Yakma Eylemi
+        function forceGreen(yon) {
+            fetch('/api/override', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ yon: yon })
+            });
+        }
+
+        // Her saniye veriyi güncelle
+        setInterval(fetchState, 1000);
+    </script>
+</body>
+</html>

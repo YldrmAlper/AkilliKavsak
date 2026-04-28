@@ -1,0 +1,10 @@
+<additional>
+    <vTypeDistribution id="karisikTrafik">
+        <vType id="otomobil" vClass="passenger" probability="0.70" color="yellow"/>
+        <vType id="tir" vClass="truck" probability="0.10" color="blue"/>
+        <vType id="otobus" vClass="bus" probability="0.10" color="green"/>
+        <vType id="ambulans" vClass="emergency" probability="0.04" color="red" guiShape="emergency"/>
+        <vType id="polis" vClass="authority" probability="0.03" color="blue" guiShape="police"/>
+        <vType id="itfaiye" vClass="emergency" probability="0.03" color="red" guiShape="firebrigade"/>
+    </vTypeDistribution>
+</additional>
